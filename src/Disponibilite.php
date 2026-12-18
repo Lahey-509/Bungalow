@@ -55,4 +55,21 @@ final class Disponibilite
     {
         return $this->nombreDeConflits($idBungalow, $arrivee, $depart, $ignorerReservation) === 0;
     }
+
+    /**
+     * BONUS A : première date d'arrivée (à partir de $debut, incluse) où $nuits nuits
+     * consécutives sont libres, ou null si rien dans les $horizonJours jours qui suivent.
+     * Réutilise estLibre() : une requête SQL par date essayée.
+     */
+    public function prochaineArrivee(int $idBungalow, int $nuits, string $debut, int $horizonJours = 365): ?string
+    {
+        for ($i = 0; $i <= $horizonJours; $i++) {
+            $arrivee = Dates::ajouter($debut, $i);
+            $depart = Dates::ajouter($arrivee, $nuits);
+            if ($this->estLibre($idBungalow, $arrivee, $depart)) {
+                return $arrivee;
+            }
+        }
+        return null;
+    }
 }

@@ -7,7 +7,9 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Annulation;
 use Bungalows\Base;
 use Bungalows\Controle;
+use Bungalows\Dates;
 use Bungalows\Devis;
+use Bungalows\Disponibilite;
 use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -64,8 +66,15 @@ Flight::route('POST /devis', function () {
 
     $controle = Controle::analyser($db, $d, $jour);
     if ($controle['erreurs'] !== []) {
+        // BONUS A : si le bungalow est occupé, on propose la prochaine arrivée libre pour le même nombre de nuits.
+        $lignes = [];
+        if ($controle['occupe']) {
+            $nuits = Dates::ecartJours($d['arrivee'], $d['depart']);
+            $libre = (new Disponibilite($db))->prochaineArrivee($d['id_bungalow'], $nuits, $d['arrivee']);
+            $lignes[] = ["Prochaine arrivée libre ($nuits nuit(s))", $libre ?? 'aucune dans l\'année à venir'];
+        }
         page(['saisie' => $d, 'resultat' => [
-            'erreurs' => $controle['erreurs'], 'lignes' => [], 'detail' => [], 'reservable' => false,
+            'erreurs' => $controle['erreurs'], 'lignes' => $lignes, 'detail' => [], 'reservable' => false,
         ]]);
         return;
     }
