@@ -8,6 +8,7 @@ use Bungalows\Annulation;
 use Bungalows\Base;
 use Bungalows\Controle;
 use Bungalows\Devis;
+use Bungalows\Reservation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -99,7 +100,18 @@ Flight::route('POST /annuler/@id', function ($id) {
         . ', reste dû : ' . ariary($c['reste_du']) . '.']]);
 });
 
-// À AJOUTER PLUS TARD (voir tp-etudiant.md) :
-//   POST /reserver       enregistre la réservation
+// POST /reserver : refait tous les contrôles et le calcul, puis enregistre (transaction BEGIN IMMEDIATE).
+Flight::route('POST /reserver', function () {
+    $d = demande();
+    $r = Reservation::reserver(Base::ouvrir(), $d, jourDuFormulaire());
+    if (!$r['ok']) {
+        page(['saisie' => $d, 'resultat' => ['erreurs' => $r['erreurs'], 'lignes' => [], 'detail' => [], 'reservable' => false]]);
+        return;
+    }
+    page(['message' => ['type' => 'ok', 'texte' =>
+        "Réservation n°{$r['id']} enregistrée. Acompte versé : " . ariary($r['devis']['acompte'])
+        . ', net : ' . ariary($r['devis']['net'])
+        . ', taxe de séjour à payer sur place : ' . ariary($r['devis']['taxe']) . '.']]);
+});
 
 Flight::start();

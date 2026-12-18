@@ -28,8 +28,14 @@ final class Transaction
             $db->exec('COMMIT');
             return $resultat;
         } catch (Throwable $e) {
-            if ($db->inTransaction()) {
+            // ATTENTION : on n'utilise PAS $db->inTransaction() ici. PDO ne suit que les transactions
+            // ouvertes avec beginTransaction() : après un « BEGIN IMMEDIATE » écrit à la main, il
+            // répond false et le ROLLBACK ne serait jamais envoyé (transaction laissée ouverte).
+            // On sait que la transaction est ouverte : on l'annule toujours.
+            try {
                 $db->exec('ROLLBACK');
+            } catch (Throwable) {
+                // si le COMMIT a déjà fermé la transaction, ROLLBACK échoue : sans importance
             }
             throw $e;
         }
