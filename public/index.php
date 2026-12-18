@@ -6,6 +6,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Controle;
+use Bungalows\Devis;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -53,20 +54,27 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
-// POST /devis : contrôle la demande. Route courte : les règles sont dans src/.
-// (Niveau 1 : affiche les refus ou « demande acceptable » ; le devis viendra au niveau 2.)
+// POST /devis : contrôle la demande puis calcule le devis. Route courte : les règles sont dans src/.
 Flight::route('POST /devis', function () {
     $d = demande();
-    $erreurs = Controle::erreurs(Base::ouvrir(), $d, jourDuFormulaire());
-    page([
-        'saisie' => $d,
-        'resultat' => [
-            'erreurs' => $erreurs,
-            'lignes' => $erreurs === [] ? [['Résultat', 'Demande acceptable']] : [],
-            'detail' => [],
-            'reservable' => false, // deviendra vrai au niveau 3
-        ],
-    ]);
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+
+    $controle = Controle::analyser($db, $d, $jour);
+    if ($controle['erreurs'] !== []) {
+        page(['saisie' => $d, 'resultat' => [
+            'erreurs' => $controle['erreurs'], 'lignes' => [], 'detail' => [], 'reservable' => false,
+        ]]);
+        return;
+    }
+
+    $devis = Devis::pourDemande($db, $d, $jour);
+    page(['saisie' => $d, 'resultat' => [
+        'erreurs' => [],
+        'lignes' => Devis::lignes($devis),
+        'detail' => $devis['detail'],
+        'reservable' => true, // le bouton « Réserver » apparaît
+    ]]);
 });
 
 // À AJOUTER PLUS TARD (voir tp-etudiant.md) :

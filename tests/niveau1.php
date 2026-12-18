@@ -31,7 +31,7 @@ $essais = [
     // Compléments (cas limites)
     [9, '2027-02-10', '2027-02-13', 2, 0, 'n\'existe pas',      'bungalow inexistant'],
     [2, '2027-2-5',   '2027-02-08', 2, 0, 'invalide',           'date 2027-2-5 refusée (format strict)'],
-    [2, '2026-12-18', '2026-12-19', 2, 0, null,                 'arrivée le jour même : permise'],
+    [2, '2026-12-18', '2026-12-21', 2, 0, null,                 'arrivée le jour même : permise (3 nuits : haute saison)'],
 ];
 
 $echecs = 0;
